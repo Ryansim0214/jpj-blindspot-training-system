@@ -1,0 +1,37 @@
+{% if page == 'questions' %}
+<section class="card" aria-label="Question filters"><div class="filters">
+<label>Search questions<input id="question-search" type="search" placeholder="Question text or explanation"></label>
+<label>Category<select id="question-category"><option value="">All categories</option>{% for category in categories %}<option>{{ category }}</option>{% endfor %}</select></label></div>
+<p id="question-count" class="fine" role="status"></p></section>{% endif %}
+{% if not reference %}
+<section class="card" id="staff-panel"></section>
+{% elif page == 'standards' %}
+<section class="card"><span class="pill">Read-only reference</span>
+<h2>Current assessment criteria</h2>
+<dl>{% for label, key, unit in [
+  ('Target yaw','target_angle','°'), ('Minimum hold','hold_seconds',' s'),
+  ('Hysteresis margin','margin','°'), ('Check window','window_seconds',' s'),
+  ('Questions per mock','quiz_count',''), ('Theory pass mark','pass_percent','%'),
+  ('Overall booking threshold','booking_gate','%')] %}
+<div class="metric"><dt>{{ label }}</dt><dd>{{ '%g'|format(reference[key]) }}{{ unit }}</dd></div>{% endfor %}</dl>
+<h3>KPP 03 manual demerits</h3><dl>{% for kind in reference.demerits %}
+<div class="metric"><dt>{{ kind.label }}</dt><dd>{{ kind.points }} points{% if kind.mandatory %} · Immediate failure{% endif %}</dd></div>{% endfor %}</dl></section>
+{% elif page == 'questions' %}
+<section class="card"><span class="pill">Read-only reference</span><h2>KPP 01 syllabus</h2>
+<ul>{% for category in reference.categories %}<li data-bank-link="{{ category }}"><a href="#category-{{ loop.index }}">{{ category }}</a></li>{% endfor %}</ul></section>
+{% for category in reference.categories %}
+<section class="card" id="category-{{ loop.index }}" data-bank-category="{{ category }}"><h2>{{ category }}</h2>
+{% for q in reference.questions if q.category == category %}
+<details data-question><summary>{{ q.question_text }}</summary>
+<ol type="A">{% for choice in 'abcd' %}<li>{{ q['option_' ~ choice] }}</li>{% endfor %}</ol>
+<p><strong>Correct answer {{ q.correct_option }}.</strong> {{ q['option_' ~ q.correct_option|lower] }}</p><p data-explanation>{{ q.explanation }}</p>
+<small>{{ q.difficulty|title }} · {{ 'Active in mock tests' if q.is_active else 'Inactive' }}</small></details>
+{% else %}<p>No questions in this category yet.</p>{% endfor %}</section>{% endfor %}
+{% else %}
+<section class="card"><span class="pill">Read-only oversight</span><h2>Learner exam records</h2>
+{% for s in reference.students %}<details><summary>{{ s.name }} · Class {{ s.license_class }}</summary><a href="/readiness-prediction?student={{ s.id }}">Review readiness charts →</a>
+<dl>{% for label, value in [('Scheduled exam date',s.exam_date), ('Theory exam',s.theory_status),
+('Practical exam',s.practical_status), ('Assigned instructor',reference.instructor_names.get(s.instructor_id, 'Unassigned' if not s.instructor_id else 'Instructor #' ~ s.instructor_id)), ('Instructor remarks',s.remarks)] %}
+<div class="metric"><dt>{{ label }}</dt><dd>{{ value or '—' }}</dd></div>{% endfor %}</dl></details>
+{% else %}<p>No learners registered.</p>{% endfor %}</section>
+{% endif %}
